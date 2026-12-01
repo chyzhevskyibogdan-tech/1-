@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ФНАФ 4: Ніч у квартирі</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <div id="game-container">
+        <!-- Верхня панель статусу -->
+        <div id="status-bar">
+            <span id="day-display">День: 1/5</span>
+            <span id="budget-display">💰 21000 грн</span>
+            <span id="health-display">❤️ 100%</span>
+            <span id="hunger-display">🍗 100%</span>
+            <span id="thirst-display">💧 100%</span>
+            <span id="time-display">⏰ 00:00</span>
+        </div>
+
+        <!-- Ігрове поле (Кімната) -->
+        <div id="room">
+            <div id="bandit" class="hidden">👺</div>
+            <div id="player">🧍</div>
+
+            <!-- Об'єкти кімнати -->
+            <div id="obj-door" class="room-object" onclick="toggleDoor()">🚪 Двері</div>
+            <div id="obj-closet" class="room-object" onclick="toggleCloset()">🚪 Шафа</div>
+            <div id="obj-food" class="room-object" onclick="buyFood()">🍎 Їжа (-350)</div>
+            <div id="obj-bed" class="room-object" onclick="toggleBed()">🛏️ Ліжко</div>
+            <div id="obj-police" class="room-object" onclick="callPolice()">📞 Поліція</div>
+            <div id="obj-bike" class="room-object" onclick="goToGrandma()">⚡ Ровер</div>
+        </div>
+
+        <!-- Панель повідомлень та дій -->
+        <div id="control-panel">
+            <div id="msg-box">Кликай на об'єкти у кімнаті або використовуй кнопки!</div>
+            <div id="btn-group">
+                <button onclick="peepHole()">👁️ Глазок</button>
+                <button onclick="fightBandit()" class="red-btn">🥊 Побити</button>
+                <button onclick="location.reload()" class="gray-btn">🔄 Рестарт</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Ігрові змінні
+        let budget = 21000;
+        let health = 100;
+        let hunger = 100;
+        let thirst = 100;
+        let hour = 0;
+        let currentDay = 1;
+        let targetDays = 5;
+        let doorLocked = true;
+        let isSleeping = false;
+        let isHidden = false;
+        let banditActive = false;
+        let banditInRoom = false;
+
+        const msgBox = document.getElementById("msg-box");
+        const doorObj = document.getElementById("obj-door");
+        const banditObj = document.getElementById("bandit");
+
+        function updateUI() {
+            document.getElementById("budget-display").innerText = `💰 ${budget} грн`;
+            document.getElementById("health-display").innerText = `❤️ ${health}%`;
+            document.getElementById("hunger-display").innerText = `🍗 ${hunger}%`;
+            document.getElementById("thirst-display").innerText = `💧 ${thirst}%`;
+            document.getElementById("time-display").innerText = `⏰ ${hour < 10 ? '0'+hour : hour}:00`;
+            document.getElementById("day-display").innerText = `День: ${currentDay}/${targetDays}`;
+        }
+
+        function toggleDoor() {
+            doorLocked = !doorLocked;
+            if (doorLocked) {
+                doorObj.style.borderColor = "#16a34a";
+                msgBox.innerText = "🔒 Двері надійно замкнено.";
+            } else {
+                doorObj.style.borderColor = "#dc2626";
+                msgBox.innerText = "🚪 Двері відчинено! Обережно!";
+            }
+        }
+
+        function toggleCloset() {
+            isHidden = !isHidden;
+            isSleeping = false;
+            if (isHidden) {
+                msgBox.innerText = "🚪 Ти сховався у шафі. Тут безпечно.";
+            } else {
+                msgBox.innerText = "🚪 Ти вийшов із шафи.";
+            }
+        }
+
+        function toggleBed() {
+            if (hour >= 6) {
+                health = Math.min(100, health + 15);
+                msgBox.innerText = "🤸‍♂️ Зарядку зроблено! Здоров'я +15.";
+            } else {
+                isSleeping = !isSleeping;
+                isHidden = false;
+                if (isSleeping) {
+                    msgBox.innerText = "🛏️ Ти ліг спати. Якщо стукатимуть — прокинешся!";
+                } else {
+                    msgBox.innerText = "🛏️ Ти встав з ліжка.";
+                }
+            }
+            updateUI();
+        }
+
+        function buyFood() {
+            if (budget >= 350) {
+                budget -= 350;
+                hunger = Math.min(100, hunger + 35);
+                thirst = Math.min(100, thirst + 40);
+                health = Math.min(100, health + 20);
+                msgBox.innerText = "🍎 Ти поїв і попив води (-350 грн).";
+            } else {
+                msgBox.innerText = "❌ Не вистачає грошей! Їдь до бабусі на ровері!";
+            }
+            updateUI();
+        }
+
+        function goToGrandma() {
+            let reward = [1500, 2000, 2500][Math.floor(Math.random() * 3)];
+            budget += reward;
+            msgBox.innerText = `⚡ Поїхав до бабусі, виконав завдання (+${reward} грн) і пограв у Майнкрафт!`;
+            updateUI();
+        }
+
+        function peepHole() {
+            if (banditActive) {
+                msgBox.innerText = "👁️ У глазок чітко видно бандита з червоними очима!";
+            } else {
+                msgBox.innerText = "👁️ У глазок нікого не видно, спокійно.";
+            }
+        }
+
+        function callPolice() {
+            if (banditActive || banditInRoom) {
+                banditActive = false;
+                banditInRoom = false;
+                banditObj.classList.add("hidden");
+                msgBox.innerText = "🚓 Поліція приїхала і прогнала бандитів!";
+            } else {
+                msgBox.innerText = "📞 Патруль на зв'язку. Усе спокійно.";
+            }
+        }
+
+        function fightBandit() {
+            if (banditInRoom) {
+                banditInRoom = false;
+                banditObj.classList.add("hidden");
+                msgBox.innerText = "🥊 Ти вдарив і вирубив бандита в кімнаті!";
+            } else {
+                msgBox.innerText = "🥊 Нікого бити в кімнаті немає.";
+            }
+        }
+
+        // Ігровий таймер
+        setInterval(() => {
+            hunger = Math.max(0, hunger - 2);
+            thirst = Math.max(0, thirst - 3);
+            if (hunger === 0 || thirst === 0) health = Math.max(0, health - 5);
+
+            // Поява бандитів
+            if (Math.random() < 0.3 && !banditActive) {
+                banditActive = true;
+                banditObj.classList.remove("hidden");
+                if (isSleeping) {
+                    isSleeping = false;
+                    msgBox.innerText = "💥 ТУК-ТУК! Ти прокинувся від стуку!";
+                } else if (!doorLocked) {
+                    banditInRoom = true;
+                    health = Math.max(0, health - 25);
+                    msgBox.innerText = "⚠️ БАНДИТ УВІРВАВСЯ (-25 здоров'я)! Бий або дзвони в поліцію!";
+                } else {
+                    msgBox.innerText = "💥 Бандит стукає в зачинені двері!";
+                }
+            }
+
+            if (health <= 0) {
+                alert("💀 ГРА ЗАКІНЧЕНА! Здоров'я впало до 0.");
+                location.reload();
+            }
+
+            hour++;
+            if (hour >= 6) {
+                currentDay++;
+                hour = 0;
+                banditActive = false;
+                banditInRoom = false;
+                banditObj.classList.add("hidden");
+                if (currentDay > targetDays) {
+                    alert("🏆 ПЕРЕМОГА! Ти протримав квартиру і дочекався батьків!");
+                    location.reload();
+                }
+            }
+            updateUI();
+        }, 4000);
+    </script>
+</body>
+</html>
